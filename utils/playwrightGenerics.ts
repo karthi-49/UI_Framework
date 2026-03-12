@@ -1,5 +1,4 @@
-import{Browser, BrowserContext, Locator,Page,TestInfo} from "@playwright/test"
-import { log } from "node:console";
+import{Browser, BrowserContext, FrameLocator, Locator,Page,TestInfo} from "@playwright/test"
 
 export class playwrightGenerics
 {
@@ -24,11 +23,14 @@ export class playwrightGenerics
 
     async getElementText(ele:Locator):Promise<string>
     {
-        const data = await ele.textContent()
-        console.log("Element text is",data); 
-        return data || ""        
+        return await ele.textContent() || "" 
     }
     
+    async getallElementText(ele:Locator):Promise<string[]>
+    {
+        return ele.allTextContents()       
+    }
+
     //mouse operations
     async clickElement(ele:Locator):Promise<void>
     {
@@ -106,33 +108,97 @@ export class playwrightGenerics
         return title || ''       
     }
 
-    //Screenshot
-    async takePageScreenshot(page:Page,ss_path:string):Promise<void>
+    getURL(page:Page):string
     {
-        await page.screenshot({path:ss_path})
+        return page.url()
+    }
+    
+    isPageClosed(page:Page):boolean
+    {
+        return page.isClosed()
+    }
+
+
+    //frames
+    getFrame(page:Page,framename:string):FrameLocator
+    {
+        return page.frameLocator(framename)
+    }
+
+    //alerts
+    async acceptAlert(page:Page):Promise<void>
+    {
+        page.once("dialog",async(dialog)=>{
+            await dialog.accept()
+        })
+    }
+    
+    async dismissAlert(page:Page):Promise<void>
+    {
+        page.once("dialog",async(dialog)=>{
+            await dialog.dismiss()
+        })
+    }
+
+    async promptAlert(page:Page,text:string):Promise<void>
+    {
+        page.once("dialog",async(dialog)=>{
+            await dialog.accept(text)
+        })
+    }
+
+    async getMsgfromAlert(page:Page):Promise<string>
+    {
+        return new Promise((resolve)=>{
+        page.once("dialog",async(dialog)=>{
+        const msg= dialog.message()
+        await dialog.accept()
+        resolve(msg)
+        })})
+    }
+
+    //Screenshot
+    async takePageScreenshot(page:Page,filename:string):Promise<void>
+    {
+        await page.screenshot({path:`./Screenshot/${filename}_${Date.now()}.png`
+        ,fullPage:true})
         console.log("Screenshot captured for entire page");      
     }
 
-    async takeEleScreenshot(ele:Locator,ss_path:string):Promise<void>
+    async takeEleScreenshot(ele:Locator,filename:string):Promise<void>
     {
-        await ele.screenshot({path:ss_path})
+        await ele.screenshot({path:`./Screenshot/${filename}_${Date.now()}.png`})
         console.log("Screenshot captured for element");      
     }
 
-    //Actionability check
-    async checkEnabled(ele:Locator):Promise<boolean>
+    //"visible" | "hidden" | "checked" | "enabled" | "disabled" | "editable
+    async checkifVisible(ele:Locator):Promise<boolean>
     {
-        const status =await ele.isEnabled()
-        console.log("Element enability checked");        
+        const status =await ele.isVisible()
+        console.log("Element visible status is ",status);        
         return status
     }
     
+    async checkifHidden(ele:Locator):Promise<boolean>
+    {
+        const status =await ele.isHidden()
+        console.log("Element hidden status is ",status);        
+        return status
+    }
+
     async checkboxValidation(ele:Locator):Promise<boolean>
     {
         const status =await ele.isChecked()
         console.log("Element checked status is ",status);        
         return status
     }
+
+    async checkEnabled(ele:Locator):Promise<boolean>
+    {
+        const status =await ele.isEnabled()
+        console.log("Element enability checked");        
+        return status
+    }    
     
     async checkDisabled(ele:Locator):Promise<boolean>
     {
@@ -148,20 +214,6 @@ export class playwrightGenerics
         return status
     }
     
-    async checkifHidden(ele:Locator):Promise<boolean>
-    {
-        const status =await ele.isHidden()
-        console.log("Element hidden status is ",status);        
-        return status
-    }
-
-    async checkifVisible(ele:Locator):Promise<boolean>
-    {
-        const status =await ele.isVisible()
-        console.log("Element visible status is ",status);        
-        return status
-    }
-
     //Windows Handling
     async launchmultipleURL(page1:Page,page2:Page,url1:string,url2:string):Promise<void>
     {
